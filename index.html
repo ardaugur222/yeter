@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Arda Uğur 11/G 347</title>
+
+<style>
+body { margin: 0; font-family: "Poppins", sans-serif; background: #fafafa; color: #333; }
+header { width: 100%; padding: 20px 40px; background: #111; color: #fff; display: flex; justify-content: space-between; align-items: center; position: fixed; top: 0; left: 0; z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.3); }
+.logo { font-size: 22px; font-weight: 600; }
+.cart-btn, .fav-btn {
+    position: fixed; top: 20px;
+    font-size: 18px; cursor: pointer;
+    padding: 8px 12px; border-radius: 8px;
+    font-weight: bold; z-index: 1001;
+}
+.cart-btn { right: 20px; background: #ff9800; color: #fff; }
+.fav-btn { right: 150px; background: green; color: #fff; }
+
+.container { margin-top: 120px; padding: 20px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; }
+
+.card { background: #fff; border-radius: 12px; padding: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1); text-align: center; transition: 0.3s; }
+.card:hover { transform: translateY(-5px); box-shadow: 0 6px 18px rgba(0,0,0,0.15); }
+.card img { width: 100%; height: 180px; object-fit: cover; border-radius: 10px; }
+.card-title { font-size: 18px; font-weight: 600; margin-top: 10px; }
+.price { margin: 8px 0; font-size: 17px; font-weight: 500; color: #444; }
+.btn-add, .btn-fav { padding: 10px 0; width: 100%; border: none; border-radius: 8px;
+    cursor: pointer; font-size: 15px; transition: 0.3s; margin-top: 5px; }
+.btn-add { background: #ff9800; color: #fff; }
+.btn-add:hover { background: #e08600; }
+.btn-fav { background: green; color: #fff; }
+.btn-fav:hover { background: #0f7a0f; }
+
+#cartPanel, #favPanel {
+    position: fixed; top: 0; width: 420px; height: 100%;
+    background: #fff; box-shadow: -2px 0 12px rgba(0,0,0,0.2); padding: 20px;
+    transition: 0.4s; overflow-y: auto;
+}
+#cartPanel { right: -420px; }
+#cartPanel.open { right: 0; }
+
+#favPanel { right: -420px; }
+#favPanel.open { right: 0; }
+
+.cart-item, .fav-item {
+    display: flex; margin: 15px 0; border-bottom: 1px solid #ddd; padding-bottom: 10px;
+}
+.cart-item img, .fav-item img {
+    width: 70px; height: 70px; object-fit: cover; margin-right: 10px; border-radius: 8px;
+}
+.remove-btn { padding: 4px 8px; background:red; color:#fff; border:none; border-radius:6px; cursor:pointer; font-size:12px; margin-top:5px; }
+
+.error { color: red; font-size: 14px; margin-bottom: 5px; }
+.success { color: green; font-size: 16px; font-weight: bold; }
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">💎 Premium Parfüm</div>
+
+    <div id="favDisplay" class="fav-btn" onclick="toggleFav()"> ❤️ Favoriler:
+        <span id="favCount">0</span> 
+    </div>
+
+    <div id="cartDisplay" class="cart-btn" onclick="toggleCart()"> 🛒 Sepet:
+        <span id="cartCount">0</span> ürün </div>
+</header>
+
+<div class="container" id="productContainer"></div>
+
+<!-- SEPET PANELİ -->
+<div id="cartPanel">
+    <h2>Sepetiniz</h2>
+    <div id="cartItems"></div>
+    <h3 id="cartTotal">Toplam: ₺0.00</h3>
+</div>
+
+<!-- FAVORİ PANELİ -->
+<div id="favPanel">
+    <h2>Favoriler</h2>
+    <div id="favItems"></div>
+</div>
+
+<script>
+const products = {
+ parfum1: { title: "Chanel No.5", price: 1200, img: "urun1.jpg" },
+ parfum2: { title: "Dior Sauvage", price: 950, img: "urun2.jpg" },
+ parfum3: { title: "Gucci Bloom", price: 850, img: "urun3.jpg" },
+ parfum4: { title: "YSL Black Opium", price: 1100, img: "urun4.jpg" },
+ parfum5: { title: "Armani Code", price: 900, img: "urun5.jpg" }
+};
+
+let cart = {};
+let favorites = {};
+
+const container = document.getElementById("productContainer");
+
+for (let id in products) {
+ const p = products[id];
+ const card = document.createElement("div");
+ card.className = "card";
+ card.innerHTML = `
+   <img src="${p.img}" alt="${p.title}">
+   <div class="card-title">${p.title}</div>
+   <div class="price">₺${p.price}</div>
+
+   <button class="btn-add" onclick="addToCart('${id}')">Sepete Ekle</button>
+   <button class="btn-fav" onclick="addToFav('${id}')">Favorilere Ekle</button>
+ `;
+ container.appendChild(card);
+}
+
+/* ---------------- FAVORİ EKLEME ---------------- */
+function addToFav(id) {
+ favorites[id] = true;
+ updateFav();
+}
+
+function removeFav(id) {
+ delete favorites[id];
+ updateFav();
+}
+
+function toggleFav() {
+ document.getElementById("favPanel").classList.toggle("open");
+}
+
+function updateFav() {
+ const favItems = document.getElementById("favItems");
+ favItems.innerHTML = "";
+ let count = 0;
+
+ for (let id in favorites) {
+   const p = products[id];
+   count++;
+
+   let item = document.createElement("div");
+   item.className = "fav-item";
+   item.innerHTML = `
+     <img src="${p.img}">
+     <div>
+       <b>${p.title}</b><br>
+       ₺${p.price}<br>
+       <button class="remove-btn" onclick="removeFav('${id}')">Kaldır</button>
+     </div>
+   `;
+   favItems.appendChild(item);
+ }
+
+ document.getElementById("favCount").innerText = count;
+}
+
+/* ---------------- SEPET ---------------- */
+function addToCart(id) {
+ cart[id] = (cart[id] || 0) + 1;
+ updateCart();
+}
+function removeFromCart(id) {
+ delete cart[id];
+ updateCart();
+}
+function toggleCart() {
+ document.getElementById("cartPanel").classList.toggle("open");
+}
+function updateCart() {
+ const cartItemsDiv = document.getElementById("cartItems");
+ cartItemsDiv.innerHTML = "";
+ let totalCount = 0;
+ let totalPrice = 0;
+
+ for (let id in cart) {
+   const p = products[id];
+   const qty = cart[id];
+   const subtotal = p.price * qty;
+   totalCount += qty;
+   totalPrice += subtotal;
+
+   const item = document.createElement("div");
+   item.className = "cart-item";
+   item.innerHTML = `
+     <img src="${p.img}">
+     <div>
+       <div><b>${p.title}</b></div>
+       <div>Adet: ${qty}</div>
+       <div>₺${subtotal}</div>
+       <button class="remove-btn" onclick="removeFromCart('${id}')">Kaldır</button>
+     </div>
+   `;
+   cartItemsDiv.appendChild(item);
+ }
+ document.getElementById("cartCount").innerText = totalCount;
+ document.getElementById("cartTotal").innerText = "Toplam: ₺" + totalPrice.toFixed(2);
+}
+</script>
+
+<!-- ÖDEME FORMU -->
+<div style="padding:20px;background:#fff;margin:20px;border-radius:10px;box-shadow:0 0 10px rgba(0,0,0,0.1);">
+
+<h2>Ödeme Formu</h2>
+
+<div id="errorMsg" class="error"></div>
+<div id="successMsg" class="success"></div>
+
+<label>Ad Soyad:</label><br>
+<input id="adsoyad" style="width:100%;padding:10px;margin:5px 0;"><br>
+
+<label>Kart No:</label><br>
+<input id="kart" style="width:100%;padding:10px;margin:5px 0;" maxlength="16"><br>
+
+<label>Son Kullanma Tarihi (AA/YY):</label><br>
+<input id="tarih" style="width:100%;padding:10px;margin:5px 0;" maxlength="5"><br>
+
+<label>CVV:</label><br>
+<input id="cvv" style="width:100%;padding:10px;margin:5px 0;" maxlength="3"><br>
+
+<button id="payBtn" style="padding:10px 20px;background:green;color:#fff;border:none;border-radius:8px;margin-top:10px;">Ödeme Yap</button>
+</div>
+
+<script>
+document.getElementById("payBtn").onclick = function () {
+    let ad = document.getElementById("adsoyad").value.trim();
+    let kart = document.getElementById("kart").value.trim();
+    let tarih = document.getElementById("tarih").value.trim();
+    let cvv = document.getElementById("cvv").value.trim();
+
+    let error = "";
+
+    if (ad.length < 3) error += "Ad Soyad geçersiz!<br>";
+    if (!/^[0-9]{16}$/.test(kart)) error += "Kart numarası yalnızca 16 haneli sayı olmalı!<br>";
+    if (!/^[0-9]{2}\/[0-9]{2}$/.test(tarih)) error += "Son kullanma tarihi AA/YY formatında olmalı!<br>";
+    if (!/^[0-9]{3}$/.test(cvv)) error += "CVV yalnızca 3 haneli sayı olmalı!<br>";
+
+    if (error !== "") {
+        document.getElementById("errorMsg").innerHTML = error;
+        document.getElementById("successMsg").innerHTML = "";
+        return;
+    }
+
+    document.getElementById("errorMsg").innerHTML = "";
+    document.getElementById("successMsg").innerHTML = "✔ Ödeme Başarılı! Yönlendiriliyorsunuz...";
+
+    setTimeout(() => {
+        alert("ÖDEME TAMAMLANDI");
+    }, 1500);
+};
+</script>
+
+</body>
+</html>
